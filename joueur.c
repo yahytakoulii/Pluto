@@ -52,7 +52,11 @@ int initialiserJoueur(Joueur *J, SDL_Renderer *renderer, int x, int y)
     J->state = STATE_WALK;
     J->facing = FACE_RIGHT;
     J->frameDelay = 100;
-    J->vies = 5; J->alive = 1; J->visible = 1;
+    J->maxVies = 5;
+    J->vies = J->maxVies;
+    J->speed = PLAYER_SPEED;
+    J->alive = 1;
+    J->visible = 1;
 
     return 1;
 }
@@ -88,8 +92,8 @@ void updateJoueur(Joueur *J, const Uint8 *keys, SDL_Scancode left, SDL_Scancode 
 
     if (J->alive)
     {
-        if (J->moveLeft) J->posScreen.x -= PLAYER_SPEED;
-        if (J->moveRight) J->posScreen.x += PLAYER_SPEED;
+        if (J->moveLeft) J->posScreen.x -= J->speed;
+        if (J->moveRight) J->posScreen.x += J->speed;
 
         if (J->posScreen.x < 0) J->posScreen.x = 0;
         if (J->posScreen.x + J->posScreen.w > SCREEN_W) J->posScreen.x = SCREEN_W - J->posScreen.w;
