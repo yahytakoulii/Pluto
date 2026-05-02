@@ -1,5 +1,20 @@
 #include "header.h"
 
+typedef enum
+{
+    MENU_CHARACTER_SELECT,
+    GAMEPLAY
+} AppState;
+
+typedef struct
+{
+    SDL_Scancode left;
+    SDL_Scancode right;
+    SDL_Scancode jump;
+    SDL_Scancode fire;
+    int mouseFire;
+} ControlScheme;
+
 void afficherHUD(SDL_Renderer *renderer, TTF_Font *font, Joueur *J, int numero)
 {
     if (!font) return;
@@ -49,15 +64,37 @@ int main(void)
     Joueur J1, J2; Bullet bullets[MAX_BULLETS]; SDL_Event e;
     const Uint8 *keys;
     int running = 1, splitScreen = 1, joueurActif = 1, halfW = SCREEN_W / 2;
+    int characterCount = 0;
+    const CharacterDefinition *characters;
+    CharacterSelection selection = {0, 0, 1, 0};
+    AppState state = MENU_CHARACTER_SELECT;
+    ControlScheme arrows = {SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, SDL_SCANCODE_RCTRL, 0};
+    ControlScheme wasd = {SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_W, SDL_SCANCODE_E, 0};
+    ControlScheme p1Controls, p2Controls;
 
     SDL_Init(SDL_INIT_VIDEO); IMG_Init(IMG_INIT_PNG); TTF_Init();
     window = SDL_CreateWindow("Projet 1A - ESPRIT", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCREEN_W, SCREEN_H, SDL_WINDOW_SHOWN);
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     font = TTF_OpenFont("assets/font.ttf", 24);
 
-    initialiserJoueur(&J1, renderer, 100, GROUND_Y);
-    initialiserJoueur(&J2, renderer, WORLD_W - 220, GROUND_Y);
+    characters = getCharacterDefinitions(&characterCount);
+    if (state == MENU_CHARACTER_SELECT)
+    {
+        if (!runCharacterSelectMenu(renderer, font, &selection))
+        {
+            if (font) TTF_CloseFont(font);
+            SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window);
+            TTF_Quit(); IMG_Quit(); SDL_Quit();
+            return 0;
+        }
+        state = GAMEPLAY;
+    }
+
+    initialiserJoueurAvecAssets(&J1, renderer, 100, GROUND_Y, &characters[selection.p1CharacterIndex].outfits[selection.p1OutfitIndex]);
+    initialiserJoueurAvecAssets(&J2, renderer, WORLD_W - 220, GROUND_Y, &characters[selection.p2CharacterIndex].outfits[selection.p2OutfitIndex]);
     J2.facing = FACE_LEFT;
+    p1Controls = wasd;
+    p2Controls = arrows;
     for (int i = 0; i < MAX_BULLETS; i++) bullets[i].active = 0;
 
     SDL_Rect lView = {0, 0, halfW, SCREEN_H}, rView = {halfW, 0, halfW, SCREEN_H};
@@ -89,17 +126,22 @@ int main(void)
                     J1.visible = (joueurActif == 1);
                     J2.visible = (joueurActif == 2);
                 }
-                if (e.key.keysym.scancode == SDL_SCANCODE_E && (splitScreen || joueurActif == 2)) 
+                if (e.key.keysym.scancode == p1Controls.fire && (splitScreen || joueurActif == 1))
+                    tirerBullet(bullets, MAX_BULLETS, &J1, 1, now);
+                if (e.key.keysym.scancode == p2Controls.fire && (splitScreen || joueurActif == 2))
                     tirerBullet(bullets, MAX_BULLETS, &J2, 2, now);
             }
             if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
-                if (splitScreen || joueurActif == 1) tirerBullet(bullets, MAX_BULLETS, &J1, 1, now);
+            {
+                if (p1Controls.mouseFire && (splitScreen || joueurActif == 1)) tirerBullet(bullets, MAX_BULLETS, &J1, 1, now);
+                if (p2Controls.mouseFire && (splitScreen || joueurActif == 2)) tirerBullet(bullets, MAX_BULLETS, &J2, 2, now);
+            }
         }
 
         if (splitScreen || joueurActif == 1) 
-            updateJoueur(&J1, keys, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, now);
+            updateJoueur(&J1, keys, p1Controls.left, p1Controls.right, p1Controls.jump, now);
         if (splitScreen || joueurActif == 2) 
-            updateJoueur(&J2, keys, SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_W, now);
+            updateJoueur(&J2, keys, p2Controls.left, p2Controls.right, p2Controls.jump, now);
 
         SDL_SetRenderDrawColor(renderer, 24, 24, 28, 255); SDL_RenderClear(renderer);
 

@@ -1,7 +1,7 @@
 CC     = gcc
 CFLAGS = -Wall -Wextra -g
 LIBS   = -lSDL2 -lSDL2_image -lSDL2_ttf
-SRC    = main.c joueur.c bullet.c
+SRC    = main.c joueur.c bullet.c character_select.c
 OBJ    = $(SRC:.c=.o)
 EXEC   = jeu
 
