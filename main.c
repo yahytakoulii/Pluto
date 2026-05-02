@@ -17,6 +17,32 @@ void afficherHUD(SDL_Renderer *renderer, TTF_Font *font, Joueur *J, int numero)
     SDL_FreeSurface(s);
 }
 
+static int clampCameraX(int x, int viewW)
+{
+    if (x < 0) return 0;
+    if (x > WORLD_W - viewW) return WORLD_W - viewW;
+    return x;
+}
+
+static void renderWorld(SDL_Renderer *renderer, SDL_Rect camera, int viewW)
+{
+    SDL_SetRenderDrawColor(renderer, 54, 54, 62, 255);
+    SDL_Rect ground = {-camera.x, GROUND_Y + PLAYER_H, WORLD_W, SCREEN_H - (GROUND_Y + PLAYER_H)};
+    SDL_RenderFillRect(renderer, &ground);
+
+    SDL_SetRenderDrawColor(renderer, 90, 90, 100, 255);
+    SDL_RenderDrawLine(renderer, -camera.x, GROUND_Y + PLAYER_H, WORLD_W - camera.x, GROUND_Y + PLAYER_H);
+
+    for (int x = 0; x <= WORLD_W; x += 160)
+    {
+        int screenX = x - camera.x;
+        if (screenX >= -20 && screenX <= viewW + 20)
+        {
+            SDL_RenderDrawLine(renderer, screenX, GROUND_Y + PLAYER_H - 28, screenX, GROUND_Y + PLAYER_H);
+        }
+    }
+}
+
 int main(void)
 {
     SDL_Window *window; SDL_Renderer *renderer; TTF_Font *font;
@@ -30,7 +56,7 @@ int main(void)
     font = TTF_OpenFont("assets/font.ttf", 24);
 
     initialiserJoueur(&J1, renderer, 100, GROUND_Y);
-    initialiserJoueur(&J2, renderer, 1000, GROUND_Y);
+    initialiserJoueur(&J2, renderer, WORLD_W - 220, GROUND_Y);
     J2.facing = FACE_LEFT;
     for (int i = 0; i < MAX_BULLETS; i++) bullets[i].active = 0;
 
@@ -80,30 +106,38 @@ int main(void)
         if (splitScreen)
         {
             cam1.x = J1.posScreen.x - halfW / 2;
-            if (cam1.x < 0) cam1.x = 0; 
-            if (cam1.x > SCREEN_W - halfW) cam1.x = SCREEN_W - halfW;
+            cam1.x = clampCameraX(cam1.x, halfW);
+            cam1.y = 0;
             
             cam2.x = J2.posScreen.x - halfW / 2;
-            if (cam2.x < 0) cam2.x = 0; 
-            if (cam2.x > SCREEN_W - halfW) cam2.x = SCREEN_W - halfW;
+            cam2.x = clampCameraX(cam2.x, halfW);
+            cam2.y = 0;
 
             SDL_RenderSetViewport(renderer, &lView);
+            renderWorld(renderer, cam1, halfW);
             renderJoueur(renderer, &J1, cam1); renderJoueur(renderer, &J2, cam1);
             gererBullets(renderer, bullets, MAX_BULLETS, &J1, &J2, cam1, 1);
             afficherHUD(renderer, font, &J1, 1);
 
             SDL_RenderSetViewport(renderer, &rView);
+            renderWorld(renderer, cam2, halfW);
             renderJoueur(renderer, &J1, cam2); renderJoueur(renderer, &J2, cam2);
             gererBullets(renderer, bullets, MAX_BULLETS, &J1, &J2, cam2, 0);
             afficherHUD(renderer, font, &J2, 2);
+
+            SDL_RenderSetViewport(renderer, NULL);
+            SDL_SetRenderDrawColor(renderer, 220, 220, 220, 255);
+            SDL_Rect divider = {halfW - 2, 0, 4, SCREEN_H};
+            SDL_RenderFillRect(renderer, &divider);
         }
         else
         {
             SDL_RenderSetViewport(renderer, &fullView);
             camFull.x = (joueurActif == 1) ? (J1.posScreen.x - SCREEN_W / 2) : (J2.posScreen.x - SCREEN_W / 2);
-            if (camFull.x < 0) camFull.x = 0;
-            if (camFull.x > SCREEN_W - SCREEN_W) camFull.x = 0; // Boundary for single screen
+            camFull.x = clampCameraX(camFull.x, SCREEN_W);
+            camFull.y = 0;
 
+            renderWorld(renderer, camFull, SCREEN_W);
             renderJoueur(renderer, &J1, camFull);
             renderJoueur(renderer, &J2, camFull);
             gererBullets(renderer, bullets, MAX_BULLETS, &J1, &J2, camFull, 1);

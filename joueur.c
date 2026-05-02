@@ -92,7 +92,7 @@ void updateJoueur(Joueur *J, const Uint8 *keys, SDL_Scancode left, SDL_Scancode 
         if (J->moveRight) J->posScreen.x += PLAYER_SPEED;
 
         if (J->posScreen.x < 0) J->posScreen.x = 0;
-        if (J->posScreen.x + J->posScreen.w > SCREEN_W) J->posScreen.x = SCREEN_W - J->posScreen.w;
+        if (J->posScreen.x + J->posScreen.w > WORLD_W) J->posScreen.x = WORLD_W - J->posScreen.w;
 
         if (J->isJumping)
         {

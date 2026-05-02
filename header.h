@@ -10,6 +10,7 @@
 
 #define SCREEN_W     1280
 #define SCREEN_H     720
+#define WORLD_W      (SCREEN_W * 2)
 #define GROUND_Y     560
 #define PLAYER_W     120
 #define PLAYER_H     120

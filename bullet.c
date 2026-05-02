@@ -32,22 +32,10 @@ void gererBullets(SDL_Renderer *renderer, Bullet bullets[], int size, Joueur *J1
         if (doUpdate)
         {
             bullets[i].rect.x += (bullets[i].direction == FACE_RIGHT) ? BULLET_SPEED : -BULLET_SPEED;
-            if (bullets[i].rect.x > SCREEN_W || bullets[i].rect.x + bullets[i].rect.w < 0) { bullets[i].active = 0; continue; }
+            if (bullets[i].rect.x > WORLD_W || bullets[i].rect.x + bullets[i].rect.w < 0) { bullets[i].active = 0; continue; }
 
-            Joueur *target = (bullets[i].owner == 1) ? J2 : J1;
-            Joueur *shooter = (bullets[i].owner == 1) ? J1 : J2;
-
-            if (target->alive && target->visible && SDL_HasIntersection(&bullets[i].rect, &target->posScreen))
-            {
-                bullets[i].active = 0;
-                if (--target->vies <= 0)
-                {
-                    target->vies = 0; target->alive = 0;
-                    setPlayerState(target, STATE_DIE);
-                    shooter->score += 100;
-                }
-                continue;
-            }
+            (void)J1;
+            (void)J2;
         }
 
         SDL_Rect dr = {bullets[i].rect.x - camera.x, bullets[i].rect.y - camera.y, bullets[i].rect.w, bullets[i].rect.h};
