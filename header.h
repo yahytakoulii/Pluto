@@ -71,8 +71,6 @@ typedef struct
     Uint32 frameDelay;
     int score;
     int vies;
-    int maxVies;
-    int speed;
     int alive;
     int visible;
     int startX;
